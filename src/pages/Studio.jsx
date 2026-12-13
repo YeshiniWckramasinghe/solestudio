@@ -1,83 +1,73 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
 import * as THREE from 'three'
-import { Canvas } from '@react-three/fiber'
-import { OrbitControls, useGLTF, Environment } from '@react-three/drei'
-import { RotateCcw } from 'lucide-react'
+import { Canvas, useThree } from '@react-three/fiber'
+import { OrbitControls, Environment, Loader } from '@react-three/drei'
+import {
+  Play,
+  Pause,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
+  Maximize,
+  Minimize,
+  Download,
+} from 'lucide-react'
+import Shoe from '../components/Shoe'
 import PresetPanel from '../components/PresetPanel'
 import MaterialPanel from '../components/MaterialPanel'
 import ColorPanel from '../components/ColorPanel'
-import { DEFAULT_COLORS, partOf } from '../data/parts'
-import { DEFAULT_MATERIAL } from '../data/materials'
-import { findActivePreset } from '../data/presets'
-import { applyMaterial } from '../utils/materialTextures'
+import { sneakers, getSneaker } from '../data/sneakers'
+import { PRESETS, findActivePreset } from '../data/presets'
 
-const MODEL_PATH = '/models/test/scene.gltf'
-const MODEL_SIZE = 3
+const MIN_DIST = 3.5
+const MAX_DIST = 10
 
-function Shoe({ colors, material }) {
-  const { scene } = useGLTF(MODEL_PATH)
-
-  const shoe = useMemo(() => {
-    const copy = scene.clone(true)
-
-    // right shoe eka ain karanna
-    const toRemove = []
-    copy.traverse((o) => {
-      if (o.isMesh && o.name.toLowerCase().includes('right_')) toRemove.push(o)
-    })
-    toRemove.forEach((o) => o.parent.remove(o))
-
-    // customizable parts walata aluth material ekak
-    copy.traverse((o) => {
-      if (!o.isMesh) return
-      const part = partOf(o.material.name)
-      o.userData.part = part
-      if (!part) return
-      const old = o.material
-      o.material = new THREE.MeshPhysicalMaterial({
-        normalMap: old.normalMap,
-        side: old.side,
-        roughness: 0.7,
-        metalness: 0,
-      })
-    })
-
-    // size eka normalize karala center karanna
-    const box = new THREE.Box3().setFromObject(copy)
-    const size = box.getSize(new THREE.Vector3())
-    const center = box.getCenter(new THREE.Vector3())
-    const scale = MODEL_SIZE / Math.max(size.x, size.y, size.z)
-    copy.scale.setScalar(scale)
-    copy.position.copy(center).multiplyScalar(-scale)
-
-    return copy
-  }, [scene])
-
-  // colours
+// PNG export walata canvas eka ekka connect karanawa
+function CaptureBridge({ captureRef }) {
+  const { gl, scene, camera } = useThree()
   useEffect(() => {
-    shoe.traverse((o) => {
-      if (o.isMesh && o.userData.part) {
-        o.material.color.set(colors[o.userData.part])
-      }
-    })
-  }, [shoe, colors])
-
-  // material (upper withari)
-  useEffect(() => {
-    shoe.traverse((o) => {
-      if (o.isMesh && o.userData.part === 'upper') {
-        applyMaterial(o.material, material)
-      }
-    })
-  }, [shoe, material])
-
-  return <primitive object={shoe} />
+    captureRef.current = () => {
+      gl.render(scene, camera)
+      return gl.domElement.toDataURL('image/png')
+    }
+  }, [gl, scene, camera, captureRef])
+  return null
 }
 
-export default function Studio() {
-  const [colors, setColors] = useState(DEFAULT_COLORS)
-  const [material, setMaterial] = useState(DEFAULT_MATERIAL)
+function ToolButton({ label, onClick, active, children }) {
+  return (
+    <button
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+      className={`w-10 h-10 flex items-center justify-center bg-white border transition ${
+        active ? 'border-black' : 'border-neutral-300 hover:border-black'
+      }`}
+    >
+      {children}
+    </button>
+  )
+}
+
+function StudioInner({ sneaker }) {
+  const initial = PRESETS.find((p) => p.key === sneaker.defaultPreset)
+
+  const [colors, setColors] = useState(initial.colors)
+  const [material, setMaterial] = useState(initial.material)
+  const [autoRotate, setAutoRotate] = useState(true)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+
   const controlsRef = useRef(null)
+  const viewerRef = useRef(null)
+  const captureRef = useRef(null)
+
+  useEffect(() => {
+    const onChange = () =>
+      setIsFullscreen(document.fullscreenElement === viewerRef.current)
+    document.addEventListener('fullscreenchange', onChange)
+    return () => document.removeEventListener('fullscreenchange', onChange)
+  }, [])
 
   const setColor = (key, value) => setColors((c) => ({ ...c, [key]: value }))
 
@@ -86,12 +76,37 @@ export default function Studio() {
     setMaterial(preset.material)
   }
 
-  const resetColors = () => setColors(DEFAULT_COLORS)
+  const resetColors = () => setColors(initial.colors)
   const resetCamera = () => controlsRef.current?.reset()
   const resetAll = () => {
-    setColors(DEFAULT_COLORS)
-    setMaterial(DEFAULT_MATERIAL)
+    setColors(initial.colors)
+    setMaterial(initial.material)
     resetCamera()
+  }
+
+  const zoomBy = (factor) => {
+    const c = controlsRef.current
+    if (!c) return
+    const cam = c.object
+    const offset = cam.position.clone().sub(c.target)
+    const dist = THREE.MathUtils.clamp(offset.length() * factor, MIN_DIST, MAX_DIST)
+    offset.setLength(dist)
+    cam.position.copy(c.target).add(offset)
+    c.update()
+  }
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) document.exitFullscreen()
+    else viewerRef.current?.requestFullscreen?.()
+  }
+
+  const downloadPng = () => {
+    const url = captureRef.current?.()
+    if (!url) return
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `solestudio-${sneaker.id}.png`
+    a.click()
   }
 
   const activePreset = useMemo(
@@ -100,12 +115,19 @@ export default function Studio() {
   )
 
   return (
-    <div className="flex h-[calc(100vh-64px)]">
-      <div className="relative flex-1 bg-neutral-100">
+    <div className="flex flex-col md:flex-row md:h-[calc(100vh-64px)]">
+      {/* VIEWER */}
+      <div ref={viewerRef} className="relative h-[55vh] md:h-auto md:flex-1 bg-[#f5f5f3]">
         <Canvas camera={{ position: [0, 1.5, 6.5], fov: 45 }}>
+          <color attach="background" args={['#f5f5f3']} />
           <Suspense fallback={null}>
             <Environment preset="studio" />
-            <Shoe colors={colors} material={material} />
+            <Shoe
+              modelPath={sneaker.modelPath}
+              colors={colors}
+              material={material}
+              stretch={sneaker.stretch}
+            />
           </Suspense>
           <OrbitControls
             ref={controlsRef}
@@ -116,30 +138,74 @@ export default function Studio() {
             dampingFactor={0.08}
             zoomSpeed={0.8}
             rotateSpeed={0.8}
-            minDistance={3.5}
-            maxDistance={10}
-            autoRotate
+            minDistance={MIN_DIST}
+            maxDistance={MAX_DIST}
+            autoRotate={autoRotate}
             autoRotateSpeed={1.5}
           />
+          <CaptureBridge captureRef={captureRef} />
         </Canvas>
+        <Loader />
 
-        <button
-          onClick={resetCamera}
-          className="absolute bottom-4 left-4 flex items-center gap-2 px-3 py-2 text-xs tracking-wider bg-white border border-neutral-300 hover:border-black transition"
-        >
-          <RotateCcw size={14} />
-          RESET CAMERA
-        </button>
+        {/* Model switcher */}
+        <div className="absolute top-4 left-4 flex gap-1">
+          {sneakers.map((s) => (
+            <Link
+              key={s.id}
+              to={`/studio/${s.id}`}
+              className={`px-3 py-2 text-xs tracking-wider border transition ${
+                s.id === sneaker.id
+                  ? 'bg-black text-white border-black'
+                  : 'bg-white border-neutral-300 hover:border-black'
+              }`}
+            >
+              {s.name.replace('Sole ', '').toUpperCase()}
+            </Link>
+          ))}
+        </div>
+
+        {/* Toolbar */}
+        <div className="absolute bottom-4 left-4 flex gap-2">
+          <ToolButton
+            label={autoRotate ? 'Pause auto-rotate' : 'Start auto-rotate'}
+            onClick={() => setAutoRotate((v) => !v)}
+            active={autoRotate}
+          >
+            {autoRotate ? <Pause size={16} /> : <Play size={16} />}
+          </ToolButton>
+          <ToolButton label="Zoom in" onClick={() => zoomBy(0.8)}>
+            <ZoomIn size={16} />
+          </ToolButton>
+          <ToolButton label="Zoom out" onClick={() => zoomBy(1.25)}>
+            <ZoomOut size={16} />
+          </ToolButton>
+          <ToolButton label="Reset camera" onClick={resetCamera}>
+            <RotateCcw size={16} />
+          </ToolButton>
+          <ToolButton
+            label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+            onClick={toggleFullscreen}
+          >
+            {isFullscreen ? <Minimize size={16} /> : <Maximize size={16} />}
+          </ToolButton>
+          <ToolButton label="Download PNG" onClick={downloadPng}>
+            <Download size={16} />
+          </ToolButton>
+        </div>
+
+        <p className="hidden md:block absolute bottom-6 right-6 text-xs text-neutral-400 tracking-wider">
+          DRAG TO ROTATE · SCROLL TO ZOOM
+        </p>
       </div>
 
-      <aside className="w-80 p-6 border-l border-neutral-200 overflow-y-auto">
+      {/* PANEL */}
+      <aside className="w-full md:w-80 p-6 border-t md:border-t-0 md:border-l border-neutral-200 md:overflow-y-auto">
+        <h1 className="text-2xl font-light">{sneaker.name}</h1>
+        <p className="text-sm text-neutral-500 mb-8">{sneaker.desc}</p>
+
         <PresetPanel active={activePreset} onSelect={loadPreset} />
         <MaterialPanel value={material} onChange={setMaterial} />
-        <ColorPanel
-          colors={colors}
-          onChange={setColor}
-          onReset={resetColors}
-        />
+        <ColorPanel colors={colors} onChange={setColor} onReset={resetColors} />
 
         <div className="mt-8 pt-6 border-t border-neutral-200">
           <button
@@ -153,4 +219,11 @@ export default function Studio() {
       </aside>
     </div>
   )
+}
+
+export default function Studio() {
+  const { id } = useParams()
+  const sneaker = getSneaker(id) ?? sneakers[0]
+  // key nisa model wenas wenakota state eka reset wenawa
+  return <StudioInner key={sneaker.id} sneaker={sneaker} />
 }
