@@ -13,6 +13,7 @@ export default function App() {
         <Route path="/" element={<Landing />} />
         <Route path="/collection" element={<Collection />} />
         <Route path="/studio" element={<Studio />} />
+        <Route path="/studio/:id" element={<Studio />} />
         <Route path="/my-designs" element={<MyDesigns />} />
       </Routes>
     </>
