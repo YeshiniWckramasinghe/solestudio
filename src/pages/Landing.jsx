@@ -134,7 +134,7 @@ export default function Landing() {
           {sneakers.map((s, i) => {
             const look = LOOKS[s.id]
             return (
-              <Link key={s.id} to="/studio" data-card className="group block">
+              <Link key={s.id} to={`/studio/${s.id}`} data-card className="group block">
                 <div className="relative h-80 overflow-hidden" style={{ background: look.bg }}>
                   <span className="absolute top-5 left-5 text-xs tracking-[0.3em] text-neutral-500">
                     0{i + 1}
