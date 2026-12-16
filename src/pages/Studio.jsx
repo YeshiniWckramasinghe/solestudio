@@ -1,6 +1,7 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import * as THREE from 'three'
+import gsap from 'gsap'
 import { Canvas, useThree } from '@react-three/fiber'
 import { OrbitControls, Environment, Loader } from '@react-three/drei'
 import {
@@ -12,18 +13,23 @@ import {
   Maximize,
   Minimize,
   Download,
+  Save,
 } from 'lucide-react'
 import Shoe from '../components/Shoe'
 import PresetPanel from '../components/PresetPanel'
 import MaterialPanel from '../components/MaterialPanel'
 import ColorPanel from '../components/ColorPanel'
+import SaveDialog from '../components/SaveDialog'
+import Toast from '../components/Toast'
+import useDesigns from '../hooks/useDesigns'
+import { makeThumbnail } from '../utils/thumbnail'
 import { sneakers, getSneaker } from '../data/sneakers'
 import { PRESETS, findActivePreset } from '../data/presets'
 
 const MIN_DIST = 3.5
 const MAX_DIST = 10
 
-// PNG export walata canvas eka ekka connect karanawa
+// PNG export saha thumbnail walata canvas eka ekka connect karanawa
 function CaptureBridge({ captureRef }) {
   const { gl, scene, camera } = useThree()
   useEffect(() => {
@@ -50,17 +56,38 @@ function ToolButton({ label, onClick, active, children }) {
   )
 }
 
-function StudioInner({ sneaker }) {
-  const initial = PRESETS.find((p) => p.key === sneaker.defaultPreset)
+function StudioInner({ sneaker, design }) {
+  const defaults = PRESETS.find((p) => p.key === sneaker.defaultPreset)
+  const start = design ?? defaults
 
-  const [colors, setColors] = useState(initial.colors)
-  const [material, setMaterial] = useState(initial.material)
+  const [colors, setColors] = useState(start.colors)
+  const [material, setMaterial] = useState(start.material)
   const [autoRotate, setAutoRotate] = useState(true)
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [toast, setToast] = useState(null)
+
+  const { designs, addDesign, updateDesign } = useDesigns()
 
   const controlsRef = useRef(null)
   const viewerRef = useRef(null)
   const captureRef = useRef(null)
+  const panelRef = useRef(null)
+
+  // panel entrance animation
+  useLayoutEffect(() => {
+    const ctx = gsap.context(() => {
+      gsap.from(panelRef.current.children, {
+        y: 24,
+        opacity: 0,
+        duration: 0.7,
+        stagger: 0.08,
+        ease: 'power3.out',
+      })
+    }, panelRef)
+    return () => ctx.revert()
+  }, [])
 
   useEffect(() => {
     const onChange = () =>
@@ -69,6 +96,15 @@ function StudioInner({ sneaker }) {
     return () => document.removeEventListener('fullscreenchange', onChange)
   }, [])
 
+  // toast auto-hide
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(null), 3500)
+    return () => clearTimeout(t)
+  }, [toast])
+
+  const notify = (message, ok = true) => setToast({ message, ok, at: Date.now() })
+
   const setColor = (key, value) => setColors((c) => ({ ...c, [key]: value }))
 
   const loadPreset = (preset) => {
@@ -76,11 +112,11 @@ function StudioInner({ sneaker }) {
     setMaterial(preset.material)
   }
 
-  const resetColors = () => setColors(initial.colors)
+  const resetColors = () => setColors(defaults.colors)
   const resetCamera = () => controlsRef.current?.reset()
   const resetAll = () => {
-    setColors(initial.colors)
-    setMaterial(initial.material)
+    setColors(defaults.colors)
+    setMaterial(defaults.material)
     resetCamera()
   }
 
@@ -109,10 +145,44 @@ function StudioInner({ sneaker }) {
     a.click()
   }
 
+  const captureThumb = async () => {
+    const url = captureRef.current?.()
+    return url ? makeThumbnail(url) : null
+  }
+
+  const saveNew = async (name) => {
+    setDialogOpen(false)
+    setSaving(true)
+    const thumbnail = await captureThumb()
+    const saved = addDesign({
+      name,
+      sneakerId: sneaker.id,
+      colors,
+      material,
+      thumbnail,
+    })
+    setSaving(false)
+    if (saved) notify(`"${name}" saved`)
+    else notify('Could not save. Storage may be full, delete a few designs and try again.', false)
+  }
+
+  const saveUpdate = async () => {
+    setSaving(true)
+    const thumbnail = await captureThumb()
+    const ok = updateDesign(design.id, { colors, material, thumbnail })
+    setSaving(false)
+    if (ok) notify(`"${design.name}" updated`)
+    else notify('Could not update. Storage may be full.', false)
+  }
+
   const activePreset = useMemo(
     () => findActivePreset(colors, material),
     [colors, material]
   )
+
+  const defaultName = design
+    ? `${design.name} copy`
+    : `${sneaker.name} ${designs.length + 1}`
 
   return (
     <div className="flex flex-col md:flex-row md:h-[calc(100vh-64px)]">
@@ -146,6 +216,7 @@ function StudioInner({ sneaker }) {
           <CaptureBridge captureRef={captureRef} />
         </Canvas>
         <Loader />
+        <Toast toast={toast} />
 
         {/* Model switcher */}
         <div className="absolute top-4 left-4 flex gap-1">
@@ -199,7 +270,10 @@ function StudioInner({ sneaker }) {
       </div>
 
       {/* PANEL */}
-      <aside className="w-full md:w-80 p-6 border-t md:border-t-0 md:border-l border-neutral-200 md:overflow-y-auto">
+      <aside
+        ref={panelRef}
+        className="w-full md:w-80 p-6 border-t md:border-t-0 md:border-l border-neutral-200 md:overflow-y-auto"
+      >
         <h1 className="text-2xl font-light">{sneaker.name}</h1>
         <p className="text-sm text-neutral-500 mb-8">{sneaker.desc}</p>
 
@@ -207,23 +281,81 @@ function StudioInner({ sneaker }) {
         <MaterialPanel value={material} onChange={setMaterial} />
         <ColorPanel colors={colors} onChange={setColor} onReset={resetColors} />
 
-        <div className="mt-8 pt-6 border-t border-neutral-200">
+        <div className="mt-8 pt-6 border-t border-neutral-200 space-y-3">
+          {design ? (
+            <>
+              <p className="text-xs text-neutral-500">Editing "{design.name}"</p>
+              <button
+                onClick={saveUpdate}
+                disabled={saving}
+                className="w-full flex items-center justify-center gap-2 px-3 py-3 text-sm bg-black text-white hover:bg-neutral-800 transition disabled:opacity-50"
+              >
+                <Save size={14} />
+                {saving ? 'Saving...' : 'Update design'}
+              </button>
+              <button
+                onClick={() => setDialogOpen(true)}
+                disabled={saving}
+                className="w-full px-3 py-3 text-sm border border-black hover:bg-black hover:text-white transition disabled:opacity-50"
+              >
+                Save as new
+              </button>
+            </>
+          ) : (
+            <button
+              onClick={() => setDialogOpen(true)}
+              disabled={saving}
+              className="w-full flex items-center justify-center gap-2 px-3 py-3 text-sm bg-black text-white hover:bg-neutral-800 transition disabled:opacity-50"
+            >
+              <Save size={14} />
+              {saving ? 'Saving...' : 'Save design'}
+            </button>
+          )}
+
+          <Link
+            to="/my-designs"
+            className="block text-center text-sm underline text-neutral-500 hover:text-black"
+          >
+            View my designs ({designs.length})
+          </Link>
+
           <button
             onClick={resetAll}
-            className="w-full flex items-center justify-center gap-2 px-3 py-3 text-sm border border-black hover:bg-black hover:text-white transition"
+            className="w-full flex items-center justify-center gap-2 px-3 py-3 text-sm border border-neutral-300 hover:border-black transition"
           >
             <RotateCcw size={14} />
             Reset everything
           </button>
         </div>
       </aside>
+
+      {dialogOpen && (
+        <SaveDialog
+          defaultName={defaultName}
+          onSave={saveNew}
+          onCancel={() => setDialogOpen(false)}
+        />
+      )}
     </div>
   )
 }
 
 export default function Studio() {
   const { id } = useParams()
+  const [params] = useSearchParams()
+  const { getDesign } = useDesigns()
+
   const sneaker = getSneaker(id) ?? sneakers[0]
-  // key nisa model wenas wenakota state eka reset wenawa
-  return <StudioInner key={sneaker.id} sneaker={sneaker} />
+  const designId = params.get('design')
+  const found = designId ? getDesign(designId) : null
+  const design = found && found.sneakerId === sneaker.id ? found : null
+
+  // key nisa model / design wenas wenakota state eka reset wenawa
+  return (
+    <StudioInner
+      key={`${sneaker.id}-${design?.id ?? 'new'}`}
+      sneaker={sneaker}
+      design={design}
+    />
+  )
 }
