@@ -188,7 +188,11 @@ function StudioInner({ sneaker, design }) {
     <div className="flex flex-col md:flex-row md:h-[calc(100vh-64px)]">
       {/* VIEWER */}
       <div ref={viewerRef} className="relative h-[55vh] md:h-auto md:flex-1 bg-[#f5f5f3]">
-        <Canvas camera={{ position: [0, 1.5, 6.5], fov: 45 }}>
+       <Canvas
+  camera={{ position: [0, 1.5, 6.5], fov: 45 }}
+  dpr={[1, 2]}
+  gl={{ preserveDrawingBuffer: true }}
+>
           <color attach="background" args={['#f5f5f3']} />
           <Suspense fallback={null}>
             <Environment preset="studio" />
