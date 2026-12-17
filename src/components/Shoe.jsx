@@ -4,6 +4,8 @@ import { useGLTF } from '@react-three/drei'
 import { partOf } from '../data/parts'
 import { applyMaterial } from '../utils/materialTextures'
 
+useGLTF.preload('/models/test/scene.gltf')
+
 const MODEL_SIZE = 3
 const NO_STRETCH = [1, 1, 1]
 
