@@ -192,6 +192,7 @@ function StudioInner({ sneaker, design }) {
   camera={{ position: [0, 1.5, 6.5], fov: 45 }}
   dpr={[1, 2]}
   gl={{ preserveDrawingBuffer: true }}
+  style={{ touchAction: 'none' }}
 >
           <color attach="background" args={['#f5f5f3']} />
           <Suspense fallback={null}>
@@ -223,7 +224,7 @@ function StudioInner({ sneaker, design }) {
         <Toast toast={toast} />
 
         {/* Model switcher */}
-        <div className="absolute top-4 left-4 flex gap-1">
+        <div className="absolute top-3 left-3 sm:top-4 sm:left-4 flex gap-1">
           {sneakers.map((s) => (
             <Link
               key={s.id}
@@ -240,7 +241,7 @@ function StudioInner({ sneaker, design }) {
         </div>
 
         {/* Toolbar */}
-        <div className="absolute bottom-4 left-4 flex gap-2">
+        <div className="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-auto flex gap-1.5 sm:gap-2 justify-between sm:justify-start">
           <ToolButton
             label={autoRotate ? 'Pause auto-rotate' : 'Start auto-rotate'}
             onClick={() => setAutoRotate((v) => !v)}
