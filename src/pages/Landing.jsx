@@ -91,7 +91,7 @@ export default function Landing() {
           <p data-hero="eyebrow" className="text-xs tracking-[0.4em] text-neutral-500 mb-6">
             INTERACTIVE 3D SNEAKER STUDIO
           </p>
-          <h1 className="text-5xl md:text-7xl font-light tracking-tight leading-[1.05]">
+          <h1 className="text-4xl sm:text-5xl md:text-7xl font-light tracking-tight leading-[1.05]">
             <span className="block overflow-hidden pb-2">
               <span data-hero="line" className="block">Design your</span>
             </span>
