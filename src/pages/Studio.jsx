@@ -185,7 +185,7 @@ function StudioInner({ sneaker, design }) {
     : `${sneaker.name} ${designs.length + 1}`
 
   return (
-    <div className="flex flex-col md:flex-row md:h-[calc(100vh-64px)]">
+    <div className="flex flex-col md:flex-row md:h-[calc(100vh_-_var(--nav-h))]">
       {/* VIEWER */}
       <div ref={viewerRef} className="relative h-[55vh] md:h-auto md:flex-1 bg-[#f5f5f3]">
        <Canvas
