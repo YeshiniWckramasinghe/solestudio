@@ -4,16 +4,19 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ArrowRight } from 'lucide-react'
 import HeroShoe from '../components/HeroShoe'
+import ShoePreview from '../components/ShoePreview'
 import { sneakers } from '../data/sneakers'
+import { PRESETS } from '../data/presets'
 
 gsap.registerPlugin(ScrollTrigger)
 
-// Featured cards walata visual style (colour tones)
-const LOOKS = {
-  classic: { bg: '#f2efe9', swatches: ['#ffffff', '#e5e5e5', '#111111'] },
-  runner: { bg: '#e6edf3', swatches: ['#1f4e79', '#ffffff', '#9ca3af'] },
-  urban: { bg: '#e9e9e9', swatches: ['#111111', '#3a3a3a', '#c9a227'] },
-}
+const BUTTON =
+  'inline-flex h-[67px] items-center gap-12 bg-ink px-8 text-[12px] font-medium tracking-[0.15em] text-white transition hover:bg-black'
+
+const EYEBROW = 'text-[12px] tracking-[0.2em] text-muted'
+
+// headline line reveal walata (descenders / italic overhang clip wenne naha)
+const LINE_WRAP = 'block overflow-hidden px-[0.1em] -mx-[0.1em] pb-[0.15em] -mb-[0.15em]'
 
 const PILLARS = [
   { no: '01', title: 'See every detail', text: 'Rotate, zoom and inspect your sneaker in real-time 3D.' },
@@ -28,15 +31,18 @@ export default function Landing() {
     const ctx = gsap.context(() => {
       // Hero intro
       const tl = gsap.timeline({ defaults: { ease: 'power3.out' } })
-      tl.from('[data-hero="eyebrow"]', { y: 20, opacity: 0, duration: 0.8 })
-        .from('[data-hero="line"]', { yPercent: 110, duration: 1, stagger: 0.12 }, '-=0.4')
-        .from('[data-hero="sub"]', { y: 20, opacity: 0, duration: 0.8 }, '-=0.6')
-        .from('[data-hero="cta"]', { y: 20, opacity: 0, duration: 0.8 }, '-=0.6')
+      tl.from('[data-hero="panel"]', { opacity: 0, duration: 1.2 }, 0)
         .from('[data-hero="visual"]', { opacity: 0, scale: 0.96, duration: 1.4 }, 0.2)
+        .from('[data-hero="index"]', { opacity: 0, y: 20, duration: 1 }, 0.6)
+        .from('[data-hero="eyebrow"]', { y: 20, opacity: 0, duration: 0.8 }, 0.1)
+        .from('[data-hero="line"]', { yPercent: 135, duration: 1, stagger: 0.12 }, 0.35)
+        .from('[data-hero="sub"]', { y: 20, opacity: 0, duration: 0.8 }, 0.9)
+        .from('[data-hero="cta"]', { y: 20, opacity: 0, duration: 0.8 }, 1.05)
+        .from('[data-hero="vertical"]', { opacity: 0, duration: 1 }, 1.2)
 
-      // Hero visual parallax
+      // Hero visual parallax (panel eka thiyenawa, athule visual eka withari move wenawa)
       gsap.to('[data-hero="visual"]', {
-        yPercent: 8,
+        yPercent: 6,
         ease: 'none',
         scrollTrigger: {
           trigger: '[data-section="hero"]',
@@ -85,76 +91,103 @@ export default function Landing() {
       {/* HERO */}
       <section
         data-section="hero"
-        className="relative grid md:grid-cols-2 items-center min-h-[calc(100vh-64px)] overflow-hidden bg-[#f5f5f3]"
+        className="relative grid bg-paper md:min-h-[calc(100vh_-_var(--nav-h))] md:grid-cols-[3fr_4fr]"
       >
-        <div className="px-8 md:px-16 py-16 z-10">
-          <p data-hero="eyebrow" className="text-xs tracking-[0.4em] text-neutral-500 mb-6">
-            INTERACTIVE 3D SNEAKER STUDIO
+        {/* left */}
+        <div className="relative flex flex-col justify-center px-6 py-16 md:px-[clamp(2rem,6.75vw,8rem)] md:py-20">
+          <p data-hero="eyebrow" className={`${EYEBROW} mb-7 md:mb-9`}>
+            MADE FOR ONE — EDITION 2025
           </p>
-          <h1 className="text-4xl sm:text-5xl md:text-7xl font-light tracking-tight leading-[1.05]">
-            <span className="block overflow-hidden pb-2">
-              <span data-hero="line" className="block">Design your</span>
+
+          <h1 className="text-[clamp(3.25rem,7vw,8.4rem)] font-normal leading-[0.9] tracking-[-0.05em] text-ink">
+            <span className={LINE_WRAP}>
+              <span data-hero="line" className="block">Your Style.</span>
             </span>
-            <span className="block overflow-hidden pb-2">
-              <span data-hero="line" className="block">own sneaker.</span>
+            <span className={LINE_WRAP}>
+              <span
+                data-hero="line"
+                className="block font-serif text-[1.07em] italic leading-[0.79]"
+              >
+                Your Sole.
+              </span>
             </span>
           </h1>
-          <p data-hero="sub" className="mt-6 text-neutral-500 max-w-md">
-            See every detail. Make it yours.
+
+          <p
+            data-hero="sub"
+            className="mt-10 max-w-[30rem] text-[18.5px] font-light leading-[33px] text-body md:mt-[52px]"
+          >
+            Create sneakers that reflect your individuality. Select every detail, from first stitch
+            to final sole.
           </p>
-          <div data-hero="cta" className="mt-10 flex flex-wrap items-center gap-4">
-            <Link
-              to="/collection"
-              className="inline-flex items-center gap-3 px-8 py-4 bg-black text-white text-xs tracking-[0.25em] hover:bg-neutral-800 transition"
-            >
-              EXPLORE COLLECTION <ArrowRight size={16} />
-            </Link>
-            <Link
-              to="/studio"
-              className="px-8 py-4 border border-black text-xs tracking-[0.25em] hover:bg-black hover:text-white transition"
-            >
-              OPEN STUDIO
+
+          <div data-hero="cta" className="mt-9 md:mt-[34px]">
+            <Link to="/studio" className={BUTTON}>
+              START CUSTOMIZING <ArrowRight size={16} />
             </Link>
           </div>
+
+          <span
+            data-hero="vertical"
+            className="absolute bottom-10 left-[34px] hidden rotate-180 text-[11px] tracking-[0.2em] text-faint [writing-mode:vertical-rl] md:block"
+          >
+            / MADE BY HAND
+          </span>
         </div>
 
-        <div data-hero="visual" className="h-[50vh] md:h-[calc(100vh-64px)]">
-          <HeroShoe />
+        {/* right panel */}
+        <div data-hero="panel" className="relative min-h-[60vh] overflow-hidden md:min-h-0">
+          <div aria-hidden className="hero-backdrop absolute inset-0" />
+          <div data-hero="visual" className="absolute inset-0">
+            <HeroShoe />
+          </div>
+          <span
+            data-hero="index"
+            className="pointer-events-none absolute right-8 top-8 font-serif text-[5.5rem] italic leading-none text-white/90 md:right-[4.4rem] md:top-[3.6rem] md:text-[clamp(5.5rem,6vw,7.2rem)]"
+          >
+            01
+          </span>
         </div>
       </section>
 
       {/* FEATURED */}
-      <section id="featured" className="max-w-6xl mx-auto px-8 py-24">
+      <section id="featured" className="mx-auto max-w-6xl px-6 py-24 md:px-8">
         <div data-reveal className="mb-12">
-          <p className="text-xs tracking-[0.4em] text-neutral-500 mb-3">THE COLLECTION</p>
-          <h2 className="text-3xl md:text-4xl font-light tracking-tight">Three silhouettes. Endless ways.</h2>
+          <p className={`${EYEBROW} mb-4`}>THE COLLECTION</p>
+          <h2 className="text-4xl font-normal leading-[0.95] tracking-[-0.04em] md:text-6xl">
+            Three silhouettes.{' '}
+            <span className="font-serif text-[1.07em] italic">Endless ways.</span>
+          </h2>
         </div>
 
-        <div data-cards className="grid md:grid-cols-3 gap-8">
+        <div data-cards className="grid gap-8 md:grid-cols-3">
           {sneakers.map((s, i) => {
-            const look = LOOKS[s.id]
+            const preset = PRESETS.find((p) => p.key === s.defaultPreset)
             return (
               <Link key={s.id} to={`/studio/${s.id}`} data-card className="group block">
-                <div className="relative h-80 overflow-hidden" style={{ background: look.bg }}>
-                  <span className="absolute top-5 left-5 text-xs tracking-[0.3em] text-neutral-500">
+                <div className="relative h-80 overflow-hidden" style={{ background: s.bg }}>
+                  <div className="pointer-events-none absolute inset-0">
+                    <ShoePreview sneaker={s} />
+                  </div>
+                  <span className="absolute left-5 top-5 text-[12px] tracking-[0.2em] text-muted">
                     0{i + 1}
                   </span>
                   <div className="absolute bottom-5 left-5 flex">
-                    {look.swatches.map((c) => (
+                    {['upper', 'sole', 'logo'].map((part) => (
                       <span
-                        key={c}
-                        className="w-6 h-6 rounded-full border border-white -ml-2 first:ml-0 transition-transform duration-500 group-hover:translate-x-1"
-                        style={{ backgroundColor: c }}
+                        key={part}
+                        className="-ml-2 h-6 w-6 rounded-full border border-white transition-transform duration-500 first:ml-0 group-hover:translate-x-1"
+                        style={{ backgroundColor: preset.colors[part] }}
                       />
                     ))}
                   </div>
                   <ArrowRight
                     size={20}
-                    className="absolute bottom-5 right-5 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition duration-300"
+                    className="absolute bottom-5 right-5 -translate-x-2 opacity-0 transition duration-300 group-hover:translate-x-0 group-hover:opacity-100"
                   />
                 </div>
-                <h3 className="mt-5 text-lg font-light">{s.name}</h3>
-                <p className="text-sm text-neutral-500">{s.desc}</p>
+                <h3 className="mt-5 text-xl tracking-[-0.02em]">{s.name}</h3>
+                <p className="text-sm text-body">{s.desc}</p>
               </Link>
             )
           })}
@@ -162,29 +195,30 @@ export default function Landing() {
       </section>
 
       {/* BRAND STORY */}
-      <section className="bg-black text-white">
-        <div className="max-w-6xl mx-auto px-8 py-24">
-          <div data-line className="h-px bg-white/30 mb-12" />
-          <div className="grid md:grid-cols-2 gap-12">
+      <section className="bg-ink text-white">
+        <div className="mx-auto max-w-6xl px-6 py-24 md:px-8">
+          <div data-line className="mb-12 h-px bg-white/30" />
+          <div className="grid gap-12 md:grid-cols-2">
             <div data-reveal>
-              <p className="text-xs tracking-[0.4em] text-neutral-400 mb-4">OUR STORY</p>
-              <h2 className="text-3xl md:text-4xl font-light tracking-tight leading-tight">
-                A sneaker is personal. So is the way it is made.
+              <p className="mb-4 text-[12px] tracking-[0.2em] text-faint">OUR STORY</p>
+              <h2 className="text-4xl font-normal leading-[0.95] tracking-[-0.04em] md:text-5xl">
+                A sneaker is personal.{' '}
+                <span className="font-serif text-[1.07em] italic">So is the way it is made.</span>
               </h2>
             </div>
-            <p data-reveal className="text-neutral-400 leading-relaxed">
+            <p data-reveal className="leading-relaxed text-white/60">
               SoleStudio is built around one idea: you should not choose a sneaker from a photo.
-              Pick a silhouette, turn it in your hands, change the materials and colours part by part,
-              and only then call it yours.
+              Pick a silhouette, turn it in your hands, change the materials and colours part by
+              part, and only then call it yours.
             </p>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-10 mt-20">
+          <div className="mt-20 grid gap-10 md:grid-cols-3">
             {PILLARS.map((p) => (
               <div key={p.no} data-reveal>
-                <p className="text-xs tracking-[0.3em] text-neutral-500 mb-3">{p.no}</p>
-                <h3 className="text-lg font-light mb-2">{p.title}</h3>
-                <p className="text-sm text-neutral-400 leading-relaxed">{p.text}</p>
+                <p className="mb-3 text-[12px] tracking-[0.2em] text-faint">{p.no}</p>
+                <h3 className="mb-2 text-xl tracking-[-0.02em]">{p.title}</h3>
+                <p className="text-sm leading-relaxed text-white/60">{p.text}</p>
               </div>
             ))}
           </div>
@@ -192,22 +226,22 @@ export default function Landing() {
       </section>
 
       {/* CLOSING CTA */}
-      <section className="max-w-6xl mx-auto px-8 py-24 text-center">
-        <h2 data-reveal className="text-3xl md:text-5xl font-light tracking-tight">
-          Ready to design yours?
+      <section className="mx-auto max-w-6xl px-6 py-24 text-center md:px-8">
+        <h2
+          data-reveal
+          className="text-4xl font-normal leading-[0.95] tracking-[-0.04em] md:text-7xl"
+        >
+          Ready to design <span className="font-serif text-[1.07em] italic">yours?</span>
         </h2>
         <div data-reveal className="mt-10">
-          <Link
-            to="/studio"
-            className="inline-flex items-center gap-3 px-10 py-4 bg-black text-white text-xs tracking-[0.25em] hover:bg-neutral-800 transition"
-          >
-            OPEN THE STUDIO <ArrowRight size={16} />
+          <Link to="/studio" className={BUTTON}>
+            START CUSTOMIZING <ArrowRight size={16} />
           </Link>
         </div>
       </section>
 
       {/* FOOTER */}
-      <footer className="border-t border-neutral-200 px-8 py-8 text-xs text-neutral-500 flex justify-between">
+      <footer className="flex justify-between border-t border-line px-6 py-8 text-[12px] tracking-[0.1em] text-faint md:px-8">
         <span>© 2026 SoleStudio</span>
         {/* TODO: sneaker model credit (creator + license) methanata danna */}
         <span>Design your own sneaker.</span>
