@@ -1,9 +1,42 @@
 @import "tailwindcss";
 
-body {
-  margin: 0;
-  font-family: system-ui, sans-serif;
+@theme {
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+
+  --color-paper: #f7f6f2;
+  --color-ink: #171717;
+  --color-body: #5f5e5a;
+  --color-muted: #77746f;
+  --color-faint: #8c8a85;
+  --color-line: #dcdcd7;
 }
+
+/* navbar height (Home hero eka, Studio wage pages walata use wenawa) */
+:root {
+  --nav-h: 81px;
+}
+@media (min-width: 1024px) {
+  :root {
+    --nav-h: 105px;
+  }
+}
+
 html {
   scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Hero eke right panel eke grey backdrop (soft light + poddak grain) */
+.hero-backdrop {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 45% 62%, #dad9d5 0%, #cfcdca 50%, #bfbdbb 100%);
 }
