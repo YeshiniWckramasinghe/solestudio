@@ -1,21 +1,43 @@
 import { Link, NavLink } from 'react-router-dom'
 
+const LINKS = [
+  { to: '/', label: 'Home', end: true },
+  { to: '/collection', label: 'Collection' },
+  { to: '/studio', label: 'Customize' },
+  { to: '/my-designs', label: 'My Designs' },
+]
+
 const linkClass = ({ isActive }) =>
-  isActive
-    ? 'border-b border-black pb-1'
-    : 'text-neutral-500 hover:text-black transition'
+  `relative text-[13px] leading-none transition-colors md:text-[15px] ${
+    isActive
+      ? 'text-ink after:absolute after:inset-x-0 after:-bottom-2 after:h-px after:bg-ink'
+      : 'text-muted hover:text-ink'
+  }`
 
 export default function Navbar() {
   return (
-    <nav className="h-16 flex items-center justify-between px-4 sm:px-8 border-b border-neutral-200 bg-white">
-      <Link to="/" className="text-base sm:text-xl font-light tracking-[0.2em] sm:tracking-[0.3em]">
-        SOLESTUDIO
-      </Link>
-      <div className="flex gap-4 sm:gap-6 text-xs sm:text-sm">
-        <NavLink to="/collection" className={linkClass}>Collection</NavLink>
-        <NavLink to="/studio" className={linkClass}>Studio</NavLink>
-        <NavLink to="/my-designs" className={linkClass}>Designs</NavLink>
-      </div>
-    </nav>
+    <header className="border-b border-line bg-paper">
+      <nav className="flex flex-col items-center gap-4 px-5 py-4 md:grid md:h-20 md:grid-cols-[1fr_auto_1fr] md:items-center md:gap-0 md:px-[clamp(1.25rem,4.3vw,5.25rem)] md:py-0 lg:h-[104px]">
+        <Link
+          to="/"
+          className="text-[22px] leading-none tracking-[-0.02em] md:justify-self-start md:text-[24px]"
+        >
+          <span className="font-semibold">SOLE</span>
+          <span className="font-light">STUDIO</span>
+        </Link>
+
+        <div className="flex items-center gap-[clamp(1.25rem,2.7vw,3.25rem)] md:mt-1">
+          {LINKS.map((l) => (
+            <NavLink key={l.to} to={l.to} end={l.end} className={linkClass}>
+              {l.label}
+            </NavLink>
+          ))}
+        </div>
+
+        <span className="hidden text-[11px] tracking-[0.18em] text-faint lg:block lg:justify-self-end">
+          MADE TO ORDER
+        </span>
+      </nav>
+    </header>
   )
 }
